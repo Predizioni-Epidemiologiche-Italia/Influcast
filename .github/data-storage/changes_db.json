@@ -33,6 +33,12 @@
             "changes": [
                 "previsioni/EpiQMUL-EpiQMUL_tabpfnts/2026_47.csv"
             ]
+        },
+        {
+            "model": "ARIMA_QMUL",
+            "changes": [
+                "previsioni/EpiQMUL-ARIMA_QMUL/2026_47.csv"
+            ]
         }
     ]
 }
