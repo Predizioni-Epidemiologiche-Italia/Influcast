@@ -11,6 +11,12 @@
             "changes": [
                 "previsioni/ISI-Respiro/2026_47.csv"
             ]
+        },
+        {
+            "model": "TriFM",
+            "changes": [
+                "previsioni/ISI-TriFM/2026_47.csv"
+            ]
         }
     ],
     "comunipd": [
