@@ -1,1 +1,32 @@
-{}
+{
+    "ISI": [
+        {
+            "model": "FluBcast",
+            "changes": [
+                "previsioni/ISI-FluBcast/2026_47.csv"
+            ]
+        },
+        {
+            "model": "Respiro",
+            "changes": [
+                "previsioni/ISI-Respiro/2026_47.csv"
+            ]
+        }
+    ],
+    "comunipd": [
+        {
+            "model": "mobnetSI2R",
+            "changes": [
+                "previsioni/comunipd-mobnetSI2R/2026_47.csv"
+            ]
+        }
+    ],
+    "EpiQMUL": [
+        {
+            "model": "EpiQMUL_tabpfnts",
+            "changes": [
+                "previsioni/EpiQMUL-EpiQMUL_tabpfnts/2026_47.csv"
+            ]
+        }
+    ]
+}

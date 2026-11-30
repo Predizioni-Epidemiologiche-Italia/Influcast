@@ -1,17 +1,29 @@
 name: Forecast Upload
 
 on:
-  # scheduled submission every Wednesday at 00.10 a.m. (Tuesday 23.10 p.m.UTC)
-  schedule:
-    - cron: '10 23 * * 2'
+  # Scheduling is handled by WeeklyPipeline.
+
+  workflow_call:
+    inputs:
+      tools_ref:
+        type: string
+        default: main
 
   workflow_dispatch:
 
   
+permissions:
+  contents: write
+
 jobs:
   scheduled-submit:
     if: github.repository_owner == 'Predizioni-Epidemiologiche-Italia'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: influcast-data-storage
+      cancel-in-progress: false
+      queue: max
     
     steps:
 
@@ -23,7 +35,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           repository: 'Predizioni-Epidemiologiche-Italia/hub-tools'
-          ref: 'main'
+          ref: ${{ inputs.tools_ref || 'main' }}
           path: './tools/'
 
 
@@ -40,14 +52,11 @@ jobs:
       - name: Get changes list
         id: get_changes
         run: |
-          content=`cat ./repo/.github/data-storage/changes_db.json`
-          content="${content//'%'/'%25'}"
-          content="${content//$'\n'/'%0A'}"
-          content="${content//$'\r'/'%0D'}"
-          echo "::set-output name=packageJson::$content"
+          echo "packageJson=$(jq -c . ./repo/.github/data-storage/changes_db.json)" >> "$GITHUB_OUTPUT"
           
-      - run: |
-          echo "${{ steps.get_changes.outputs.packageJson }}"
+      - env:
+          DATA: ${{ steps.get_changes.outputs.packageJson }}
+        run: printf '%s\n' "$DATA"
 
               
       # Trigger server-side updating and UI deploy
@@ -56,6 +65,7 @@ jobs:
       - name: Invoke deployment hook
         id: invoke_webhook
         env:
+          PIPELINE_STRICT: "true"
           webhook_url: ${{ secrets.WEB_HOOK_URL }}
           webhook_secret: ${{ secrets.WEB_HOOK_SECRET }}
           data: ${{ steps.get_changes.outputs.packageJson }}
@@ -67,8 +77,10 @@ jobs:
           python ./tools/code/workflow_webhook.py
 
       - name: trace only
+        env:
+          RESULT: ${{ steps.invoke_webhook.outputs.run_results }}
         run: |
-          echo "webhook results: ${{ steps.invoke_webhook.outputs.run_results }}"
+          printf 'webhook results: %s\n' "$RESULT"
 
       # SUCCESSFUL RUN
       # --------------------------------------------
@@ -94,9 +106,10 @@ jobs:
       # ERROR RUN
       # --------------------------------------------
       - name: Error
-        if: ${{ steps.invoke_webhook.outputs.run_results.status == 'error'}}
+        if: ${{ fromJSON(steps.invoke_webhook.outputs.run_results).status == 'error'}}
         run: |
           echo "UPLOAD FAILED -  ignore djson db cleaning"
+          exit 1
 
       # Final commit
       # --------------------------------------------
@@ -108,3 +121,29 @@ jobs:
           message: "Update model-output db json"
           default_author: github_actions
           push: true
+
+      # A partial import must fail the job after retaining failed files in the JSON.
+      - name: Fail on unsuccessful import
+        if: ${{ fromJSON(steps.invoke_webhook.outputs.run_results).status != 'success' && fromJSON(steps.invoke_webhook.outputs.run_results).status != 'skipped' }}
+        run: exit 1
+
+      # FAILURE NOTIFICATION
+      # --------------------------------------------
+      - name: Send warning email to admin
+        if: ${{ failure() && github.workflow != 'WeeklyPipeline' }}
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: "Influcast - Forecast upload error!"
+          body: |
+            Hi,
+
+            An error occurred during the Forecast Upload workflow.
+
+            InfluCast tech team.
+          to: paolo.milano@isi.it,corrado.gioannini@isi.it,nicolo.gozzi@isi.it
+          from: "Influcast Team <influcast@isi.it>"
+          content_type: text/plain
