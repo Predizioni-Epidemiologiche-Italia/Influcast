@@ -1,0 +1,134 @@
+name: WeeklyPipeline
+
+on:
+  schedule:
+    - cron: '15 0 * * 3'
+      timezone: Europe/Rome
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'Season (empty = current forecasting round)'
+        type: string
+        default: ''
+      year_week:
+        description: 'ISO week YYYY_WW (empty = current forecasting round)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+# Distinct from the data-storage lock acquired by the called jobs.
+concurrency:
+  group: influcast-weekly-pipeline
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  prepare:
+    if: github.repository_owner == 'Predizioni-Epidemiologiche-Italia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      season: ${{ steps.context.outputs.season }}
+      year_week: ${{ steps.context.outputs.year_week }}
+      tools_ref: ${{ steps.tools_ref.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: Predizioni-Epidemiologiche-Italia/hub-tools
+          ref: main
+          path: tools
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: repo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Pin tools for the entire pipeline
+        id: tools_ref
+        run: echo "sha=$(git -C tools rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Resolve forecasting round once
+        id: context
+        env:
+          SEASON: ${{ inputs.season }}
+          YEAR_WEEK: ${{ inputs.year_week }}
+        run: |
+          python tools/code/weekly_pipeline.py context --season "$SEASON" --year-week "$YEAR_WEEK"
+
+  upload_surveillance:
+    needs: prepare
+    uses: ./.github/workflows/upload_surveillance.yml
+    with:
+      tools_ref: ${{ needs.prepare.outputs.tools_ref }}
+    secrets: inherit
+
+  upload_forecasts:
+    needs: [prepare, upload_surveillance]
+    uses: ./.github/workflows/upload_forecasts.yml
+    with:
+      tools_ref: ${{ needs.prepare.outputs.tools_ref }}
+    secrets: inherit
+
+  generate_ensemble:
+    needs: [prepare, upload_forecasts]
+    uses: ./.github/workflows/ensemble.yml
+    with:
+      tools_ref: ${{ needs.prepare.outputs.tools_ref }}
+      season: ${{ needs.prepare.outputs.season }}
+      year_week: ${{ needs.prepare.outputs.year_week }}
+    secrets: inherit
+
+  generate_baseline:
+    needs: [prepare, generate_ensemble]
+    uses: ./.github/workflows/baseline.yml
+    with:
+      tools_ref: ${{ needs.prepare.outputs.tools_ref }}
+      season: ${{ needs.prepare.outputs.season }}
+      year_week: ${{ needs.prepare.outputs.year_week }}
+    secrets: inherit
+
+  upload_baseline_ensemble:
+    needs: [prepare, generate_baseline]
+    uses: ./.github/workflows/upload_baseline_and_ensemble.yml
+    with:
+      tools_ref: ${{ needs.prepare.outputs.tools_ref }}
+    secrets: inherit
+
+  summary:
+    if: always() && github.repository_owner == 'Predizioni-Epidemiologiche-Italia'
+    needs: [prepare, upload_surveillance, upload_forecasts, generate_ensemble, generate_baseline, upload_baseline_ensemble]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: Predizioni-Epidemiologiche-Italia/hub-tools
+          ref: ${{ needs.prepare.outputs.tools_ref || 'main' }}
+          path: tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Summarize all stages
+        id: result
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+        run: python tools/code/weekly_pipeline.py summary
+      - name: Notify pipeline failure
+        if: steps.result.outputs.failed == 'true' && steps.result.outputs.email_configured == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: 'Influcast - Weekly pipeline failed'
+          body: file://pipeline-result.txt
+          to: paolo.milano@isi.it,corrado.gioannini@isi.it,nicolo.gozzi@isi.it
+          from: 'Influcast Team <influcast@isi.it>'
+      - name: Report unsuccessful pipeline
+        if: steps.result.outputs.failed == 'true'
+        run: exit 1
