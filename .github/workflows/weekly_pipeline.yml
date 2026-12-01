@@ -1,9 +1,9 @@
 name: WeeklyPipeline
 
 on:
-  schedule:
-    - cron: '15 0 * * 3'
-      timezone: Europe/Rome
+  # schedule:
+  #   - cron: '15 0 * * 3'
+  #     timezone: Europe/Rome
   workflow_dispatch:
     inputs:
       season:
