@@ -2,6 +2,18 @@ name: GenerateBaseline
 
 on:
 
+  workflow_call:
+    inputs:
+      tools_ref:
+        type: string
+        default: main
+      season:
+        type: string
+        default: '2026-2027'
+      year_week:
+        type: string
+        default: ''
+
   workflow_dispatch:
 
   # scheduled run every Wednesday at 03.15 a.m. (Wednesday 02.15 a.m. UTC)
@@ -11,11 +23,19 @@ on:
 
   
     
+permissions:
+  contents: write
+
 jobs:
 
   baseline_job:
     if: github.repository_owner == 'Predizioni-Epidemiologiche-Italia'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: influcast-data-storage
+      cancel-in-progress: false
+      queue: max
     steps:
 
     # Checkout the python tools repo
@@ -25,7 +45,7 @@ jobs:
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
         repository: 'Predizioni-Epidemiologiche-Italia/hub-tools'
-        ref: 'main'
+        ref: ${{ inputs.tools_ref || 'main' }}
         path: './tools/'
 
     # Checkout the data repository
@@ -50,8 +70,24 @@ jobs:
     
     - name: Pyhton
       id: compute_baseline
+      env:
+        YEAR_WEEK: ${{ inputs.year_week }}
+        SEASON: ${{ inputs.season || '2026-2027' }}
       run: |
-        python ./tools/code/quantile_baseline.py --season "2026-2027"
+        extra_args=()
+        if [ -n "$YEAR_WEEK" ]; then extra_args+=(--year-week "$YEAR_WEEK"); fi
+        python ./tools/code/quantile_baseline.py --season "$SEASON" "${extra_args[@]}"
+
+    # Register synchronously before publishing CSV and JSON in the same commit.
+    - name: Persist generated forecast to json
+      env:
+        FORECAST_FILE: ${{ steps.compute_baseline.outputs.baseline_file }}
+      run: |
+        test -n "$FORECAST_FILE"
+        test -s "./repo/previsioni/Influcast-quantileBaseline/$FORECAST_FILE"
+        export data
+        data=$(jq -cn --arg changes "previsioni/Influcast-quantileBaseline/$FORECAST_FILE" '{"pr-changes": $changes}')
+        python ./tools/code/store_changes.py
 
     - name: Commit data repo changes
       uses: EndBug/add-and-commit@v7
@@ -61,16 +97,3 @@ jobs:
           default_author: github_actions
           push: true
 
-    # Save changes to artifact for later persisting 
-    - name: Save changes to artifact
-      env:
-        changed_files: ${{ steps.compute_baseline.outputs.baseline_file }}
-      run: |
-        echo "{ \"pr-changes\" : \"previsioni/Influcast-quantileBaseline/$changed_files\" }" > pr_changes.json
-          
-    - name: Upload changes
-      uses: actions/upload-artifact@v4
-      with:
-        name: pr_changes
-        path: ./pr_changes.json
-  

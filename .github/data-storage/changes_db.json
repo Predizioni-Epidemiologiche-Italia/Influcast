@@ -1,15 +1,15 @@
 {
     "ISI": [
         {
-            "model": "FluBcast",
+            "model": "Respiro",
             "changes": [
-                "previsioni/ISI-FluBcast/2026_47.csv"
+                "previsioni/ISI-Respiro/2026_48.csv"
             ]
         },
         {
-            "model": "Respiro",
+            "model": "FluBcast",
             "changes": [
-                "previsioni/ISI-Respiro/2026_47.csv"
+                "previsioni/ISI-FluBcast/2026_48.csv"
             ]
         }
     ]
