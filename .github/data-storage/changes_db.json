@@ -69,6 +69,18 @@
             "changes": [
                 "previsioni/EpiQMUL-EpiQMUL_ttmr3/2026_48.csv"
             ]
+        },
+        {
+            "model": "ARIMA_QMUL",
+            "changes": [
+                "previsioni/EpiQMUL-ARIMA_QMUL/2026_48.csv"
+            ]
+        },
+        {
+            "model": "SEIR_QMUL",
+            "changes": [
+                "previsioni/EpiQMUL-SEIR_QMUL/2026_48.csv"
+            ]
         }
     ],
     "CNR4Cast": [
