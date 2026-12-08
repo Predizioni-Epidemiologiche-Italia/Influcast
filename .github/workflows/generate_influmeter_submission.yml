@@ -5,9 +5,15 @@ on:
   #   # Ogni mercoledì alle 02:00 UTC (~03:00 Roma in inverno)
   #   - cron: "15 02 * * 3"
     
+  workflow_run:
+    workflows: [WeeklyPipeline]
+    branches: [main]
+    types: [completed]
+
   workflow_dispatch: {}
 
 permissions:
+  actions: read
   contents: write
   pull-requests: write
 
@@ -15,25 +21,16 @@ permissions:
 concurrency:
   group: generate-influmeter-index
   cancel-in-progress: false
+  queue: max
 
 jobs:
   fetch-and-pr:
     if: github.repository_owner == 'Predizioni-Epidemiologiche-Italia'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
 
 
-      - name: Verify ACTIONS_BOT_PAT
-        env:
-          GH_TOKEN: ${{ secrets.ACTIONS_BOT_PAT }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::ACTIONS_BOT_PAT is empty or unavailable"
-            exit 1
-          fi
-      
-          gh api user --jq '.login'
-    
       # Checkout the Influcast repo
       # used to authenticate and validate the PR
       # -------------------------------------------            
@@ -61,7 +58,36 @@ jobs:
         with:
           python-version: "3.11"
 
+      # A failed baseline must not suppress a successfully published ensemble.
+      - name: Check ensemble readiness for the source weekly run
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python tools/code/influmeter_source.py select
+
+      - name: Download source ensemble metadata
+        if: steps.source.outputs.ready == 'true' && github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.source.outputs.artifact_name }}
+          path: .influmeter-ensemble
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify ACTIONS_BOT_PAT
+        if: steps.source.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.ACTIONS_BOT_PAT }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::ACTIONS_BOT_PAT is empty or unavailable"
+            exit 1
+          fi
+
+          gh api user --jq '.login'
+
       - name: Install deps
+        if: steps.source.outputs.ready == 'true'
         run: |
           python -m pip install -U pip wheel setuptools
           # co-installo numpy+pandas (compatibili)
@@ -77,15 +103,28 @@ jobs:
 
 
       - name: Get current forecasting week
+        if: steps.source.outputs.ready == 'true' && github.event_name == 'workflow_dispatch'
         id: current_week
         run: python tools/code/get_current_forecasting_week.py
       
-      - name: Compute index
-        run: |
-          python tools/code/compute_influmeter_index.py \
-            "${{ steps.current_week.outputs.year_week }}" \
-            "${{ steps.current_week.outputs.csv_path }}"
+      - name: Verify and retrieve the exact committed ensemble
+        id: ensemble_source
+        if: steps.source.outputs.ready == 'true' && github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_ATTEMPT: ${{ steps.source.outputs.source_attempt }}
+        run: python tools/code/influmeter_source.py prepare
 
+      - name: Compute index
+        if: steps.source.outputs.ready == 'true'
+        env:
+          YEAR_WEEK: ${{ steps.ensemble_source.outputs.year_week || steps.current_week.outputs.year_week }}
+          CSV_PATH: ${{ steps.ensemble_source.outputs.csv_path || steps.current_week.outputs.csv_path }}
+          ENSEMBLE_PATH: ${{ steps.ensemble_source.outputs.ensemble_path }}
+        run: |
+          extra_args=()
+          if [ -n "$ENSEMBLE_PATH" ]; then extra_args+=(--ensemble-path "$ENSEMBLE_PATH"); fi
+          python tools/code/compute_influmeter_index.py "$YEAR_WEEK" "$CSV_PATH" "${extra_args[@]}"
 
       # - name: Compute index
       #   run: |
@@ -93,12 +132,13 @@ jobs:
 
 
       - name: Create PR with changes
+        if: steps.source.outputs.ready == 'true'
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.ACTIONS_BOT_PAT }}   # <— PAT, non GITHUB_TOKEN. Generated on base of INFLUCAST_AUTOMATION_PAT from M-7th
           # push-to-fork: M-7th/Influcast-Fork
           commit-message: "New influmeter index submission (auto)" 
-          branch: "bot/iss-${{ github.run_id }}" # nome unico; in alternativa usa ISO week
+          branch: "bot/iss-${{ github.event.workflow_run.id || github.run_id }}" # nome unico; in alternativa usa ISO week
           base: "main"
           title: "Submitting new influmeter index"
           body: |

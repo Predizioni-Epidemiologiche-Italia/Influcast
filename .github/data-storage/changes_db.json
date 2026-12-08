@@ -1,15 +1,21 @@
 {
     "ISI": [
         {
-            "model": "FluBcast",
+            "model": "Respiro",
             "changes": [
-                "previsioni/ISI-FluBcast/2026_47.csv"
+                "previsioni/ISI-Respiro/2026_48.csv"
             ]
         },
         {
-            "model": "Respiro",
+            "model": "FluBcast",
             "changes": [
-                "previsioni/ISI-Respiro/2026_47.csv"
+                "previsioni/ISI-FluBcast/2026_48.csv"
+            ]
+        },
+        {
+            "model": "GLEAM",
+            "changes": [
+                "previsioni/ISI-GLEAM/2026_48.csv"
             ]
         }
     ],
@@ -17,15 +23,61 @@
         {
             "model": "mobnetSI2R",
             "changes": [
-                "previsioni/comunipd-mobnetSI2R/2026_47.csv"
+                "previsioni/comunipd-mobnetSI2R/2026_48.csv"
             ]
         }
     ],
     "EpiQMUL": [
         {
+            "model": "EpiQMUL_chronos2",
+            "changes": [
+                "previsioni/EpiQMUL-EpiQMUL_chronos2/2026_48.csv"
+            ]
+        },
+        {
+            "model": "EpiQMUL_ensemble",
+            "changes": [
+                "previsioni/EpiQMUL-EpiQMUL_ensemble/2026_48.csv"
+            ]
+        },
+        {
+            "model": "EpiQMUL_moirai2",
+            "changes": [
+                "previsioni/EpiQMUL-EpiQMUL_moirai2/2026_48.csv"
+            ]
+        },
+        {
             "model": "EpiQMUL_tabpfnts",
             "changes": [
-                "previsioni/EpiQMUL-EpiQMUL_tabpfnts/2026_47.csv"
+                "previsioni/EpiQMUL-EpiQMUL_tabpfnts/2026_48.csv"
+            ]
+        },
+        {
+            "model": "EpiQMUL_timegpt",
+            "changes": [
+                "previsioni/EpiQMUL-EpiQMUL_timegpt/2026_48.csv"
+            ]
+        },
+        {
+            "model": "EpiQMUL_ttmr3",
+            "changes": [
+                "previsioni/EpiQMUL-EpiQMUL_ttmr3/2026_48.csv"
+            ]
+        }
+    ],
+    "CNR4Cast": [
+        {
+            "model": "SIR_EnKF",
+            "changes": [
+                "previsioni/CNR4Cast-SIR_EnKF/2026_48.csv"
+            ]
+        }
+    ],
+    "CSL_PoliTo": [
+        {
+            "model": "metaFlu",
+            "changes": [
+                "previsioni/CSL_PoliTo-metaFlu/2026_48.csv"
             ]
         }
     ]
