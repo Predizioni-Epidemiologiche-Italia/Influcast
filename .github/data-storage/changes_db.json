@@ -17,6 +17,12 @@
             "changes": [
                 "previsioni/ISI-GLEAM/2026_48.csv"
             ]
+        },
+        {
+            "model": "IPSICast",
+            "changes": [
+                "previsioni/ISI-IPSICast/2026_48.csv"
+            ]
         }
     ],
     "comunipd": [
