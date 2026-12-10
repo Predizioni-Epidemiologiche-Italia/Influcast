@@ -3,7 +3,6 @@
         {
             "model": "Ensemble",
             "changes": [
-                "previsioni/Influcast-Ensemble/2026_48.csv",
                 "previsioni/Influcast-Ensemble/2026_47.csv"
             ]
         }
