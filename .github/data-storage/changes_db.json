@@ -17,6 +17,12 @@
             "changes": [
                 "previsioni/ISI-TriFM/2026_49.csv"
             ]
+        },
+        {
+            "model": "IPSICast",
+            "changes": [
+                "previsioni/ISI-IPSICast/2026_49.csv"
+            ]
         }
     ],
     "EpiQMUL": [
