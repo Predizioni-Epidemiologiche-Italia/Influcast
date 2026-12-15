@@ -126,17 +126,28 @@ jobs:
               PR_URL: ${{ github.event.pull_request.html_url }}
               GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     
+          # Receipt helper is trusted hub-tools code; validation and merge stay here.
+          - name: Checkout tools for publication receipt
+            uses: actions/checkout@v7
+            with:
+              repository: Predizioni-Epidemiologiche-Italia/hub-tools
+              ref: main
+              path: tools
+              persist-credentials: false
+
           # Save changes to artifact for later persisting 
           - name: Save changes to artifact
             env:
-              changed_files: ${{ needs.validate_request.outputs.changed_files }}
-            run: |
-              echo "{ \"pr-changes\" : \"$changed_files\" }" > pr_changes.json
-            
+              CHANGED_FILES: ${{ needs.validate_request.outputs.changed_files }}
+              PR_NUMBER: ${{ github.event.pull_request.number }}
+              HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+            run: python tools/code/publish_influmeter.py receipt
+
           - name: Upload changes
             uses: actions/upload-artifact@v4
             with:
               name: pr_changes
+              overwrite: true
               path: ./pr_changes.json
 
     # -------------------------------------------
@@ -172,4 +183,3 @@ jobs:
               message: |
                 An error occurred during validation: ${{  needs.validate_request.outputs.validate_error_msg }}
               pr_number: ${{ github.event.pull_request.number }}
-    
