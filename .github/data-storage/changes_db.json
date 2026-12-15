@@ -64,5 +64,13 @@
                 "previsioni/CNR4Cast-SIR_EnKF/2026_49.csv"
             ]
         }
+    ],
+    "comunipd": [
+        {
+            "model": "mobnetSI2R",
+            "changes": [
+                "previsioni/comunipd-mobnetSI2R/2026_49.csv"
+            ]
+        }
     ]
 }
