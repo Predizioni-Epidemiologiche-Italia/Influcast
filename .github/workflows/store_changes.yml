@@ -2,17 +2,33 @@ name: Persist Forecasts and target data changes to json
 
 on:
   workflow_run:
-    workflows: [ValidateSubmission, ValidateSurveillance, ValidateInflumeter]
+    workflows: [ValidateSubmission, ValidateSurveillance]
       
     types:
       - completed
 
+  workflow_call:
+    inputs:
+      source_run_id:
+        type: string
+        required: true
+      artifact_id:
+        type: string
+        default: ''
+      tools_ref:
+        type: string
+        default: main
+
   workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
 
 jobs:
 
   update_json_changes:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ inputs.source_run_id != '' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -21,12 +37,23 @@ jobs:
       queue: max
     steps:
 
+    - name: Download exact validated artifact when called
+      if: inputs.artifact_id != ''
+      uses: actions/download-artifact@v4
+      with:
+        artifact-ids: ${{ inputs.artifact_id }}
+        path: pr_changes
+        merge-multiple: true
+        run-id: ${{ inputs.source_run_id }}
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+
     - name: Download workflow artifact
+      if: inputs.artifact_id == ''
       uses: dawidd6/action-download-artifact@v6
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         workflow: validate-submission.yml
-        run_id: ${{ github.event.workflow_run.id }}
+        run_id: ${{ inputs.source_run_id || github.event.workflow_run.id }}
 
     - name: Read the changes from artifacts
       id: pr_changes_reader
@@ -48,7 +75,7 @@ jobs:
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
         repository: 'Predizioni-Epidemiologiche-Italia/hub-tools'
-        ref: 'main'
+        ref: ${{ inputs.tools_ref || 'main' }}
         path: './tools/'
 
 

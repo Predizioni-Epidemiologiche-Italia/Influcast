@@ -1,0 +1,127 @@
+name: PublishInflumeter
+
+on:
+  workflow_run:
+    workflows: [ValidateInflumeter]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      validation_run_id:
+        description: 'ValidateInflumeter run ID to publish or retry'
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+
+# The called jobs use the separate influcast-data-storage lock.
+concurrency:
+  group: publish-influmeter
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  check_validation:
+    if: github.repository_owner == 'Predizioni-Epidemiologiche-Italia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      ready: ${{ steps.merge.outputs.ready }}
+      validation_run_id: ${{ steps.source.outputs.validation_run_id }}
+      artifact_id: ${{ steps.source.outputs.artifact_id }}
+      tools_ref: ${{ steps.tools_ref.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: Predizioni-Epidemiologiche-Italia/hub-tools
+          ref: main
+          path: tools
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Pin tools for publication
+        id: tools_ref
+        run: echo "sha=$(git -C tools rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Select successful validation and exact artifact
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VALIDATION_RUN_ID: ${{ inputs.validation_run_id || github.event.workflow_run.id }}
+          VALIDATION_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: python tools/code/publish_influmeter.py select
+      - name: Download the selected validation receipt
+        if: steps.source.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.source.outputs.artifact_id }}
+          path: validated-artifact
+          merge-multiple: true
+          run-id: ${{ steps.source.outputs.validation_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Wait for actual merge and verify validated files on main
+        id: merge
+        if: steps.source.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VALIDATION_RUN_ID: ${{ steps.source.outputs.validation_run_id }}
+          VALIDATION_ATTEMPT: ${{ steps.source.outputs.validation_attempt }}
+        run: python tools/code/publish_influmeter.py merge
+
+  persist:
+    needs: check_validation
+    if: needs.check_validation.outputs.ready == 'true'
+    uses: ./.github/workflows/store_changes.yml
+    with:
+      source_run_id: ${{ needs.check_validation.outputs.validation_run_id }}
+      artifact_id: ${{ needs.check_validation.outputs.artifact_id }}
+      tools_ref: ${{ needs.check_validation.outputs.tools_ref }}
+    secrets: inherit
+
+  upload:
+    needs: [check_validation, persist]
+    if: needs.check_validation.outputs.ready == 'true'
+    uses: ./.github/workflows/upload_influmeter.yml
+    with:
+      tools_ref: ${{ needs.check_validation.outputs.tools_ref }}
+    secrets: inherit
+
+  summary:
+    if: always() && github.repository_owner == 'Predizioni-Epidemiologiche-Italia'
+    needs: [check_validation, persist, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: Predizioni-Epidemiologiche-Italia/hub-tools
+          ref: ${{ needs.check_validation.outputs.tools_ref || 'main' }}
+          path: tools
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Summarize publication
+        id: result
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+        run: python tools/code/publish_influmeter.py summary
+      - name: Notify publication failure
+        if: steps.result.outputs.failed == 'true' && steps.result.outputs.email_configured == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: 'Influcast - Influmeter publication failed'
+          body: file://publish-influmeter-result.txt
+          to: paolo.milano@isi.it
+          from: 'Influcast Team <influcast@isi.it>'
+      - name: Report unsuccessful publication
+        if: steps.result.outputs.failed == 'true'
+        run: exit 1
