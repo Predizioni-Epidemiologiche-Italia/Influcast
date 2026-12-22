@@ -68,5 +68,13 @@
                 "previsioni/EpiQMUL-SEIR_QMUL/2026_50.csv"
             ]
         }
+    ],
+    "CNR4Cast": [
+        {
+            "model": "SIR_EnKF",
+            "changes": [
+                "previsioni/CNR4Cast-SIR_EnKF/2026_50.csv"
+            ]
+        }
     ]
 }
