@@ -23,6 +23,12 @@
             "changes": [
                 "previsioni/ISI-IPSICast/2026_50.csv"
             ]
+        },
+        {
+            "model": "GLEAM",
+            "changes": [
+                "previsioni/ISI-GLEAM/2026_50.csv"
+            ]
         }
     ],
     "EpiQMUL": [
