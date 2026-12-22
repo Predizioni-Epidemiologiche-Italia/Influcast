@@ -76,5 +76,13 @@
                 "previsioni/CNR4Cast-SIR_EnKF/2026_50.csv"
             ]
         }
+    ],
+    "CSL_PoliTo": [
+        {
+            "model": "metaFlu",
+            "changes": [
+                "previsioni/CSL_PoliTo-metaFlu/2026_50.csv"
+            ]
+        }
     ]
 }
