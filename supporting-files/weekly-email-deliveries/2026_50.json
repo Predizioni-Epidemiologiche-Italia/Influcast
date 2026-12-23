@@ -1,10 +1,10 @@
 {
   "week": "2026_50",
-  "source_commit": "9668001b7189ee5a2d6a070bfdeeff8d3028edd8",
+  "source_commit": "edf7d79f7e4a047dddd4fa9b8b6d76976083ec3c",
   "source_repository": "sfiandrino/influcast-weekly-email",
   "files": {
     "Influcast_forecasts_2026_50.pdf": {
-      "sha256": "2c25cdcbd0c67c266e12fc3cbb93d3123f9a15963171485f910f6e353e0b93d2",
+      "sha256": "f4ae81e6ec8bf993f4d78b63e1775753a281d2ed6eed7c211166ead3ba20d1ea",
       "bytes": 202563
     },
     "email_subject.txt": {
@@ -16,9 +16,34 @@
       "bytes": 1154
     }
   },
-  "status": "sent",
-  "started_at": "2026-12-23T14:01:34.238422+00:00",
-  "run_id": "51350515267",
+  "status": "sending",
+  "started_at": "2026-12-23T14:45:09.779333+00:00",
+  "run_id": "51359653150",
   "run_attempt": "1",
-  "sent_at": "2026-12-23T14:01:39.207688+00:00"
+  "previous_attempts": [
+    {
+      "week": "2026_50",
+      "source_commit": "9668001b7189ee5a2d6a070bfdeeff8d3028edd8",
+      "source_repository": "sfiandrino/influcast-weekly-email",
+      "files": {
+        "Influcast_forecasts_2026_50.pdf": {
+          "sha256": "2c25cdcbd0c67c266e12fc3cbb93d3123f9a15963171485f910f6e353e0b93d2",
+          "bytes": 202563
+        },
+        "email_subject.txt": {
+          "sha256": "603ed2e0590238fbe0bea5ba83936db0654d7d53c95f206d6bc61ae87eb3fca9",
+          "bytes": 61
+        },
+        "email_body.txt": {
+          "sha256": "0b67a573a41d25eb9416dbb70df26a502c29be1bfcce7b5b1a4dde78d892c661",
+          "bytes": 1154
+        }
+      },
+      "status": "sent",
+      "started_at": "2026-12-23T14:01:34.238422+00:00",
+      "run_id": "51350515267",
+      "run_attempt": "1",
+      "sent_at": "2026-12-23T14:01:39.207688+00:00"
+    }
+  ]
 }
