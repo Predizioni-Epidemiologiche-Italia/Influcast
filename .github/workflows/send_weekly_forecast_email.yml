@@ -41,8 +41,7 @@ jobs:
       RESEND: ${{ inputs.resend }}
       EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
       EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-      # EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
-      EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS_ADMIN }}
+      EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
       EMAIL_RECIPIENTS_ADMIN: ${{ secrets.EMAIL_RECIPIENTS_ADMIN }}
     steps:
       - name: Checkout trusted email tools
@@ -94,8 +93,7 @@ jobs:
           body: file://${{ steps.prepare.outputs.body_path }}
           attachments: ${{ steps.prepare.outputs.pdf_path }}
           to: influcast@isi.it
-          # bcc: ${{ secrets.EMAIL_RECIPIENTS }}
-          bcc: ${{ secrets.EMAIL_RECIPIENTS_ADMIN }}
+          bcc: ${{ secrets.EMAIL_RECIPIENTS }}
           from: 'Influcast Team <influcast@isi.it>'
 
       - name: Confirm successful email delivery
