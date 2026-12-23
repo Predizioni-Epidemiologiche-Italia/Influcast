@@ -16,8 +16,9 @@
       "bytes": 1154
     }
   },
-  "status": "sending",
+  "status": "sent",
   "started_at": "2026-12-23T14:01:34.238422+00:00",
   "run_id": "51350515267",
-  "run_attempt": "1"
+  "run_attempt": "1",
+  "sent_at": "2026-12-23T14:01:39.207688+00:00"
 }
