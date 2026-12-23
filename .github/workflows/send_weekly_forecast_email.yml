@@ -41,7 +41,8 @@ jobs:
       RESEND: ${{ inputs.resend }}
       EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
       EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-      EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
+      # EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
+      EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS_ADMIN }}
       EMAIL_RECIPIENTS_ADMIN: ${{ secrets.EMAIL_RECIPIENTS_ADMIN }}
     steps:
       - name: Checkout trusted email tools
