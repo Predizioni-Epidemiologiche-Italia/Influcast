@@ -94,7 +94,8 @@ jobs:
           body: file://${{ steps.prepare.outputs.body_path }}
           attachments: ${{ steps.prepare.outputs.pdf_path }}
           to: influcast@isi.it
-          bcc: ${{ secrets.EMAIL_RECIPIENTS }}
+          # bcc: ${{ secrets.EMAIL_RECIPIENTS }}
+          bcc: ${{ secrets.EMAIL_RECIPIENTS_ADMIN }}
           from: 'Influcast Team <influcast@isi.it>'
 
       - name: Confirm successful email delivery
