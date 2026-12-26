@@ -1,1 +1,10 @@
-{}
+{
+    "CNR4Cast": [
+        {
+            "model": "SIR_EnKF",
+            "changes": [
+                "previsioni/CNR4Cast-SIR_EnKF/2026_51.csv"
+            ]
+        }
+    ]
+}
