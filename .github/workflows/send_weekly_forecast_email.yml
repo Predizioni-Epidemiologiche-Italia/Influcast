@@ -1,0 +1,123 @@
+name: SendWeeklyForecastEmail
+
+on:
+  workflow_dispatch:
+    inputs:
+      week:
+        description: 'Forecast round YYYY_WW'
+        type: string
+        required: true
+      source_commit:
+        description: 'Full commit SHA containing output/YYYY_WW in the weekly-email repository'
+        type: string
+        required: true
+      dry_run:
+        description: 'Validate files without sending email or changing the delivery record'
+        type: boolean
+        default: true
+      resend:
+        description: 'Explicitly resend this week after checking any previous delivery attempt'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  send:
+    if: github.repository == 'Predizioni-Epidemiologiche-Italia/Influcast' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Receipt commits share the same lock as the other Influcast data writers.
+    concurrency:
+      group: influcast-data-storage
+      cancel-in-progress: false
+      queue: max
+    env:
+      REPORT_WEEK: ${{ inputs.week }}
+      SOURCE_COMMIT: ${{ inputs.source_commit }}
+      SOURCE_REPOSITORY: ${{ vars.WEEKLY_EMAIL_SOURCE_REPOSITORY || 'sfiandrino/influcast-weekly-email' }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      RESEND: ${{ inputs.resend }}
+      EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
+      EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+      EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
+      EMAIL_RECIPIENTS_ADMIN: ${{ secrets.EMAIL_RECIPIENTS_ADMIN }}
+    steps:
+      - name: Checkout trusted email tools
+        uses: actions/checkout@v7
+        with:
+          repository: Predizioni-Epidemiologiche-Italia/hub-tools
+          ref: main
+          path: tools
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate requested week and source commit
+        id: context
+        run: python tools/code/weekly_forecast_email.py validate
+
+      - name: Checkout the exact report files
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.context.outputs.source_repository }}
+          ref: ${{ steps.context.outputs.source_commit }}
+          token: ${{ secrets.WEEKLY_EMAIL_SOURCE_TOKEN || github.token }}
+          path: weekly-email-source
+          persist-credentials: false
+          sparse-checkout: output/${{ steps.context.outputs.week }}
+
+      - name: Prepare PDF, email subject and body
+        id: prepare
+        run: python tools/code/weekly_forecast_email.py prepare
+
+      - name: Check delivery history and record attempt
+        id: delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/code/weekly_forecast_email.py reserve
+
+      - name: Send weekly forecasts to teams
+        id: smtp
+        if: steps.delivery.outputs.send == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: ${{ steps.prepare.outputs.subject }}
+          body: file://${{ steps.prepare.outputs.body_path }}
+          attachments: ${{ steps.prepare.outputs.pdf_path }}
+          to: influcast@isi.it
+          bcc: ${{ secrets.EMAIL_RECIPIENTS }}
+          from: 'Influcast Team <influcast@isi.it>'
+
+      - name: Confirm successful email delivery
+        if: steps.delivery.outputs.send == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/code/weekly_forecast_email.py sent
+
+      - name: Notify administrators of failure
+        if: failure() && env.DRY_RUN == 'false' && env.EMAIL_USERNAME != '' && env.EMAIL_PASSWORD != '' && env.EMAIL_RECIPIENTS_ADMIN != ''
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 587
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: 'Influcast - Weekly forecast email failed'
+          body: |
+            The weekly forecast email workflow failed.
+
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            Check the failed step and the delivery record before retrying. If SMTP started,
+            the message may already have been delivered even if the run failed.
+            Do not request a resend until the outcome has been checked.
+          to: ${{ secrets.EMAIL_RECIPIENTS_ADMIN }}
+          from: 'Influcast Team <influcast@isi.it>'
