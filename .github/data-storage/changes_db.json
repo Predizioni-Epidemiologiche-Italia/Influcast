@@ -19,6 +19,12 @@
             "changes": [
                 "previsioni/ISI-FluBcast/2026_51.csv"
             ]
+        },
+        {
+            "model": "Respiro",
+            "changes": [
+                "previsioni/ISI-Respiro/2026_51.csv"
+            ]
         }
     ],
     "CSL_PoliTo": [
