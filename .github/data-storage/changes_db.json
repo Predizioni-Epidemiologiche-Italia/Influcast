@@ -20,5 +20,13 @@
                 "previsioni/ISI-FluBcast/2026_51.csv"
             ]
         }
+    ],
+    "CSL_PoliTo": [
+        {
+            "model": "metaFlu",
+            "changes": [
+                "previsioni/CSL_PoliTo-metaFlu/2026_51.csv"
+            ]
+        }
     ]
 }
