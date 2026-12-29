@@ -25,6 +25,12 @@
             "changes": [
                 "previsioni/ISI-Respiro/2026_51.csv"
             ]
+        },
+        {
+            "model": "IPSICast",
+            "changes": [
+                "previsioni/ISI-IPSICast/2026_51.csv"
+            ]
         }
     ],
     "CSL_PoliTo": [
