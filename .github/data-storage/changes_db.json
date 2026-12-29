@@ -13,6 +13,26 @@
             "changes": [
                 "previsioni/ISI-TriFM/2026_51.csv"
             ]
+        },
+        {
+            "model": "FluBcast",
+            "changes": [
+                "previsioni/ISI-FluBcast/2026_51.csv"
+            ]
+        },
+        {
+            "model": "Respiro",
+            "changes": [
+                "previsioni/ISI-Respiro/2026_51.csv"
+            ]
+        }
+    ],
+    "CSL_PoliTo": [
+        {
+            "model": "metaFlu",
+            "changes": [
+                "previsioni/CSL_PoliTo-metaFlu/2026_51.csv"
+            ]
         }
     ]
 }
