@@ -1,0 +1,24 @@
+{
+  "week": "2026_51",
+  "source_commit": "48002fa03c59e6042f000b9b7530d578c2ef7572",
+  "source_repository": "sfiandrino/influcast-weekly-email",
+  "files": {
+    "Influcast_forecasts_2026_51.pdf": {
+      "sha256": "a9ed0558b973e2329413514c21b03db4000b019c273f747d0a77821d3bd8ee65",
+      "bytes": 211423
+    },
+    "email_subject.txt": {
+      "sha256": "12bd95c1909fdacc583bc8077b850addfa133686491359369cd5d907a85af95e",
+      "bytes": 61
+    },
+    "email_body.txt": {
+      "sha256": "e57916831cf8dedc849ebadcd811e8200fd4f28bc904fab4b347a5416108c15f",
+      "bytes": 1171
+    }
+  },
+  "status": "sent",
+  "started_at": "2026-12-30T23:35:51.146472+00:00",
+  "run_id": "52823391616",
+  "run_attempt": "1",
+  "sent_at": "2026-12-30T23:35:56.075993+00:00"
+}
